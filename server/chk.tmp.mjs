@@ -1,0 +1,18 @@
+import "dotenv/config";
+import mongoose from "mongoose";
+await mongoose.connect(process.env.MONGO_URL);
+const db = mongoose.connection.db;
+const all = async (n) => db.collection(n).find().toArray();
+const [users, emps, deps, tasks, events, att, slips, chats] = await Promise.all(["users","employees","departments","tasks","events","attendancerecords","payslips","chatmessages"].map(all));
+const id = new Map(users.map((u) => [String(u._id), u]));
+console.log("counts", users.length, emps.length, att.length, slips.length);
+for (const e of emps) console.log("E", e.name, "|", e.dept, "|", e.designation, "|", e.experience, e.salary, e.joinDate, e.status, e.phone, "| user:", users.find((u) => u.email === e.email)?.role);
+for (const d of deps) console.log("D", d.name, d.head, emps.find((e) => e.name === d.head)?.dept === d.name ? "ok" : "HEAD-MISMATCH", d.monthlyBudget, d.openPositions, d.activeProjects, d.projectsDone);
+for (const t of tasks) console.log("T", t.title, t.status, t.deadline, t.creatorName, "->", t.assigneeName, id.get(String(t.assignee))?.name === t.assigneeName ? "" : "NAME-MISMATCH", id.get(String(t.assignee))?.role);
+for (const e of events) console.log("V", e.type, e.title, e.start.toISOString().slice(0, 10));
+const by = {}; for (const s of slips) (by[s.month + " " + s.status] ||= []).push(s); console.log("slips", Object.entries(by).map(([k, v]) => k + ":" + v.length));
+console.log("sunday marks", att.filter((r) => new Date(r.date + "T00:00:00Z").getUTCDay() === 0).length, "orphan att", att.filter((r) => !emps.some((e) => String(e._id) === String(r.employee))).length);
+const hol = new Set(events.filter((e) => e.type === "Holiday").map((e) => e.start.toISOString().slice(0, 10)));
+console.log("marks on holidays", att.filter((r) => hol.has(r.date)).length, "before joining", att.filter((r) => r.date < (emps.find((e) => String(e._id) === String(r.employee))?.joinDate || "")).length);
+console.log("chat", chats.length);
+await mongoose.disconnect();
