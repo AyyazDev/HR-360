@@ -1,39 +1,39 @@
-import React, { useEffect } from "react";
+import React, { lazy, Suspense, useEffect } from "react";
+import Loading from "./components/LoadingError/Loading";
 import "./App.css";
 import "./responsive.css";
 import "react-toastify/dist/ReactToastify.css";
+import "./theme.css";
 import { BrowserRouter as Router, Switch, Route } from "react-router-dom";
-import HomeScreen from "./screens/HomeScreen";
-import ProductScreen from "./screens/ProductScreen";
-import OrderScreen from "./screens/OrderScreen";
-import AddProduct from "./screens/AddProduct";
-import AddOrder from "./screens/AddOrder";
-import AddTicket from "./screens/AddTicket";
 import Login from "./screens/LoginScreen";
-import Attendance from "./screens/Attendance";
-import AddAttendance from "./screens/AddAttendance";
-import Payroll from "./screens/Payroll";
-import Calendar1 from "./screens/Calendar";
-import TicketScreen from "./screens/TicketScreen";
-import TicketScrn from "./screens/TicketScrn";
-import TcktScreen from "./screens/TcktScreen";
-import Feedback from "./screens/Feedback";
-import ProductEditScreen from "./screens/ProductEditScreen";
-import OrderEditScreen from "./screens/OrderEditScreen";
-import TicketEditScreen from "./screens/TicketEditScreen";
-import NotFound from "./screens/NotFound";
 import PrivateRouter from "./PrivateRouter";
+import Shortcuts from "./components/layout/Shortcuts";
 import { useDispatch, useSelector } from "react-redux";
-import { listProducts } from "./Redux/Actions/ProductActions";
-import { listOrders } from "./Redux/Actions/OrderActions";
-import { listTickets } from "./Redux/Actions/TicketActions";
-import Register from "./screens/Register";
-import EmpHomeScreen from "./screens/EmpHomeScreen";
-import EmpAttendance from "./screens/EmpAttendance";
-import EmpFeedback from "./screens/EmpFeedback";
-import EmpCalendar1 from "./screens/EmpCalendar";
-import ClientHomeScreen from "./screens/ClientHomeScreen";
-import ClientFeedback from "./screens/ClientFeedback";
+import { listEmployees } from "./Redux/Actions/EmployeeActions";
+import { listDepartments } from "./Redux/Actions/DepartmentActions";
+
+// Screens are downloaded only when they are opened, so login loads fast.
+const HomeScreen = lazy(() => import("./screens/HomeScreen"));
+const EmployeeScreen = lazy(() => import("./screens/EmployeeScreen"));
+const DepartmentScreen = lazy(() => import("./screens/DepartmentScreen"));
+const AddEmployee = lazy(() => import("./screens/AddEmployee"));
+const AddDepartment = lazy(() => import("./screens/AddDepartment"));
+const Attendance = lazy(() => import("./screens/Attendance"));
+const AddAttendance = lazy(() => import("./screens/AddAttendance"));
+const Tasks = lazy(() => import("./screens/Tasks"));
+const Profile = lazy(() => import("./screens/Profile"));
+const Payroll = lazy(() => import("./screens/Payroll"));
+const Calendar1 = lazy(() => import("./screens/Calendar"));
+const AdminChat = lazy(() => import("./screens/AdminChat"));
+const EmployeeEditScreen = lazy(() => import("./screens/EmployeeEditScreen"));
+const DepartmentEditScreen = lazy(() => import("./screens/DepartmentEditScreen"));
+const NotFound = lazy(() => import("./screens/NotFound"));
+const EmpHomeScreen = lazy(() => import("./screens/EmpHomeScreen"));
+const EmpAttendance = lazy(() => import("./screens/EmpAttendance"));
+const EmployeeChat = lazy(() => import("./screens/EmployeeChat"));
+const EmpCalendar1 = lazy(() => import("./screens/EmpCalendar"));
+const ClientHomeScreen = lazy(() => import("./screens/ClientHomeScreen"));
+const ClientChat = lazy(() => import("./screens/ClientChat"));
 
 function App() {
   const dispatch = useDispatch();
@@ -41,50 +41,51 @@ function App() {
   const { userInfo } = userLogin;
 
   useEffect(() => {
-    if (userInfo) {
-      dispatch(listProducts());
-      dispatch(listOrders());
-      dispatch(listTickets());
-    }
+    if (!userInfo) return;
+    // Only ask for the data this role is allowed to see.
+    const { role } = userInfo;
+    if (role === "Admin") dispatch(listEmployees());
+    if (role === "Admin") dispatch(listDepartments());
   }, [dispatch, userInfo]);
 
   return (
     <>
       <Router>
+        <Shortcuts />
+        <Suspense fallback={<Loading />}>
         <Switch>
           {/* Admin routes */}
           <PrivateRouter path="/" component={HomeScreen} exact roles={["Admin"]} />
-          <PrivateRouter path="/register" component={Register} roles={["Admin"]} />
-          <PrivateRouter path="/products" component={ProductScreen} roles={["Admin"]} />
-          <PrivateRouter path="/orders" component={OrderScreen} roles={["Admin"]} />
-          <PrivateRouter path="/addproduct" component={AddProduct} roles={["Admin"]} />
-          <PrivateRouter path="/addorder" component={AddOrder} roles={["Admin"]} />
-          <PrivateRouter path="/tickets" component={TicketScreen} roles={["Admin"]} />
-          <PrivateRouter path="/addticket" component={AddTicket} roles={["Admin"]} />
+          <PrivateRouter path="/employees" component={EmployeeScreen} roles={["Admin"]} />
+          <PrivateRouter path="/departments" component={DepartmentScreen} roles={["Admin"]} />
+          <PrivateRouter path="/addemployee" component={AddEmployee} roles={["Admin"]} />
+          <PrivateRouter path="/adddepartment" component={AddDepartment} roles={["Admin"]} />
           <PrivateRouter path="/payroll" component={Payroll} roles={["Admin"]} />
-          <PrivateRouter path="/feedback" component={Feedback} roles={["Admin"]} />
+          <PrivateRouter path="/chat" component={AdminChat} roles={["Admin"]} />
           <PrivateRouter path="/addattendance" component={AddAttendance} roles={["Admin"]} />
           <PrivateRouter path="/attendance" component={Attendance} roles={["Admin"]} />
           <PrivateRouter path="/calendar" component={Calendar1} roles={["Admin"]} />
-          <PrivateRouter path="/product/:id/edit" component={ProductEditScreen} roles={["Admin"]} />
-          <PrivateRouter path="/order/:id/edit" component={OrderEditScreen} roles={["Admin"]} />
-          <PrivateRouter path="/ticket/:id/edit" component={TicketEditScreen} roles={["Admin"]} />
+          <PrivateRouter path="/employee/:id/edit" component={EmployeeEditScreen} roles={["Admin"]} />
+          <PrivateRouter path="/department/:id/edit" component={DepartmentEditScreen} roles={["Admin"]} />
+
+          {/* Shared by every role */}
+          <PrivateRouter path="/tasks" component={Tasks} roles={["Admin", "Employee", "Client"]} />
+          <PrivateRouter path="/profile" component={Profile} roles={["Admin", "Employee", "Client"]} />
 
           {/* Client routes */}
-          <PrivateRouter path="/Tickt" component={TicketScrn} roles={["Client"]} />
           <PrivateRouter path="/client" component={ClientHomeScreen} exact roles={["Client"]} />
-          <PrivateRouter path="/clientfeedback" component={ClientFeedback} roles={["Client"]} />
+          <PrivateRouter path="/clientchat" component={ClientChat} roles={["Client"]} />
           {/* Employee routes */}
           <PrivateRouter path="/emp" component={EmpHomeScreen} exact roles={"Employee"} />
-          <PrivateRouter path="/Tckt" component={TcktScreen} roles={["Employee"]} />          
           <PrivateRouter path="/empattendance" component={EmpAttendance} roles={["Employee"]} />
-          <PrivateRouter path="/empfeedback" component={EmpFeedback} roles={["Employee"]} />
+          <PrivateRouter path="/empchat" component={EmployeeChat} roles={["Employee"]} />
           <PrivateRouter path="/empcalendar" component={EmpCalendar1} roles={["Employee"]} />
 
           {/* Public routes */}
           <Route path="/login" component={Login} />
           <PrivateRouter path="*" component={NotFound} />
         </Switch>
+        </Suspense>
       </Router>
     </>
   );

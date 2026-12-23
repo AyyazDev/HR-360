@@ -1,19 +1,15 @@
 import React from "react";
 
 const TopTotal = (props) => {
-  const { orders } = props;
+  const { departments, tasks } = props;
+  const openTasks = tasks ? tasks.counts.todo + tasks.counts.progress + tasks.counts.review : "—";
 
-  // Calculate the sum of total sales, total projects done and total remaning amount of specific organization
-  let totalRemAmount = 0;
-  let totalSales = 0;
+  let openPositions = 0;
   let totalProjectDone = 0;
-  if (orders) {
-    orders.forEach((order) => {
-      totalSales += order.tsales;
-      totalProjectDone += order.tpd;
-      totalRemAmount += order.rem;
-    });
-  }
+  (departments || []).forEach((department) => {
+    openPositions += department.openPositions || 0;
+    totalProjectDone += department.projectsDone || 0;
+  });
 
   return (
     <div className="row">
@@ -21,11 +17,11 @@ const TopTotal = (props) => {
         <div className="card card-body mb-4 shadow-sm">
           <article className="icontext">
             <span className="icon icon-sm rounded-circle alert-success">
-              <i className="fas fa-bags-shopping" style={{ color: "#20AE64" }}></i>
+              <i className="fas fa-tasks" style={{ color: "#20AE64" }}></i>
             </span>
             <div className="text">
-              <h6 className="mb-1">Total Sales</h6>{" "}
-              <span>Rs. {totalSales.toFixed(0)}</span>
+              <h6 className="mb-1">Open Tasks</h6>
+              <span>{openTasks}</span>
             </div>
           </article>
         </div>
@@ -34,11 +30,11 @@ const TopTotal = (props) => {
         <div className="card card-body mb-4 shadow-sm">
           <article className="icontext">
             <span className="icon icon-sm rounded-circle alert-warning">
-              <i className="fas fa-solid fa-money-bill" style={{ color: "#eeb406" }}></i>
+              <i className="fas fa-user-plus" style={{ color: "#eeb406" }}></i>
             </span>
             <div className="text">
-              <h6 className="mb-1">Total Remaining Amount</h6>
-              <span>Rs. {totalRemAmount}</span>
+              <h6 className="mb-1">Open Positions</h6>
+              <span>{openPositions}</span>
             </div>
           </article>
         </div>

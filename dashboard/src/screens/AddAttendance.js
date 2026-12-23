@@ -1,131 +1,80 @@
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { toast } from "react-toastify";
-import Toast from "../components/LoadingError/Toast";
-import Sidebar from "../components/sidebar";
-import Header from "../components/Header";
-
-
-const ToastObjects = {
-  pauseOnFocusLoss: false,
-  draggable: false,
-  pauseOnHover: false,
-  autoClose: 2000,
-};
+import { errorText } from "../api";
+import { AdminPage, Table, STATUS_LABELS, todayText } from "../components/hr/shared";
 
 const AddAttendance = () => {
-  const products = useSelector(({ productList }) => productList.products);
+  const [date, setDate] = useState(todayText());
+  const [rows, setRows] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const [error, setError] = useState("");
+  useEffect(() => {
+    if (!date) return;
+    let alive = true;
+    setRows(null);
+    setNotice(null);
+    axios
+      .get(`/api/attendance/day?date=${date}`)
+      .then(({ data }) => alive && setRows(data))
+      .catch((e) => alive && (setRows([]), setNotice(["danger", errorText(e)])));
+    return () => (alive = false);
+  }, [date]);
 
-  const handlePublishNow = async () => {
-    const attendanceData = products.map((product) => {
-      const attendanceInput = document.querySelector(
-        `input[name=attendance_${product._id}]:checked`
-      );
-      const attendanceValue = attendanceInput ? +attendanceInput.value : undefined; // Convert to a number
+  const mark = (id, status) => setRows((list) => list.map((r) => (r.employee === id ? { ...r, status } : r)));
+  const marked = (rows || []).filter((r) => r.status);
 
-      return {
-        employeeName: product.name,
-        employeeEmail: product.email,
-        attendance: attendanceValue,
-      };
-    });
-
-    // Check if any radio button is left empty
-    const isAnyEmpty = attendanceData.some(
-      (attendance) => attendance.attendance === undefined
-    );
-    if (isAnyEmpty) {
-      setError("Please fill all the radio buttons.");
-      return;
-    }
-
+  const save = async () => {
+    setSaving(true);
     try {
-      await axios.post("/api/attendance", { attendanceData });
-      toast.success("New Attendance Added", ToastObjects);
-      // Clear error
-      setError("");
-    } catch (error) {
-      console.log(error);
-      setError("Failed to save attendance.");
+      await axios.post("/api/attendance", { date, rows: marked.map(({ employee, status }) => ({ employee, status })) });
+      setNotice(["success", `Attendance saved for ${marked.length} of ${rows.length} employees.`]);
+    } catch (e) {
+      setNotice(["danger", errorText(e)]);
     }
+    setSaving(false);
   };
 
   return (
-    <>
-      <Toast />
-      <Sidebar />
-      <main className="main-wrap">
-        <Header />
-
-        <section className="content-main">
-          <div className="content-header">
-            <Link to="/attendance" className="btn btn-danger text-white">
-              Go to Attendance
-            </Link>
-            <h2 className="content-title">Add Attendance</h2>
-            <div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handlePublishNow}
-              >
-                Publish now
-              </button>
-            </div>
-          </div>
-        </section>
-        <div className="att-header">
-          <table className="table2">
-            <thead>
-              <tr>
-                <th>Employee Name</th>
-                <th>Employee Email</th>
-                <th>Attendance</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Add table rows dynamically with employee data */}
-              {products.length ? (
-                products.map((product) => (
-                  <tr key={product._id}>
-                    <td>{product.name}</td>
-                    <td>{product.email}</td>
-                    <td>
-                      <span className="absent">
-                        <input
-                          type="radio"
-                          name={`attendance_${product._id}`}
-                          value={1} // Set the value as 1 for absent
-                        />{" "}
-                        Absent
-                      </span>
-                      <span>
-                        <input
-                          type="radio"
-                          name={`attendance_${product._id}`}
-                          value={0} // Set the value as 0 for present
-                        />{" "}
-                        Present
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3">No data</td>
-                </tr>
-              )}
-              {/* Add more rows as needed */}
-            </tbody>
-          </table>
-        </div>
-        {error && <p>{error}</p>}
-      </main>
-    </>
+    <AdminPage
+      title="Mark Attendance"
+      actions={
+        <>
+          <Link to="/attendance" className="btn btn-outline-secondary">
+            <i className="fas fa-arrow-left"></i> Monthly report
+          </Link>
+          <input type="date" className="form-control" value={date} max={todayText()} onChange={(e) => setDate(e.target.value)} />
+          <button type="button" className="btn btn-outline-success" disabled={!rows} onClick={() => setRows((l) => l.map((r) => ({ ...r, status: r.status || "present" })))}>
+            Mark rest present
+          </button>
+          <button type="button" className="btn btn-primary" disabled={!marked.length || saving} onClick={save}>
+            <i className="fas fa-save"></i> Save
+          </button>
+        </>
+      }
+    >
+      {notice && <div className={`alert alert-${notice[0]}`}>{notice[1]}</div>}
+      <Table head={["Employee", "Department", "Status"]} empty={!rows ? "Loading..." : !rows.length && "No active employees on this date."}>
+        {(rows || []).map((r) => (
+          <tr key={r.employee}>
+            <td>
+              <b>{r.name}</b>
+            </td>
+            <td>{r.dept}</td>
+            <td>
+              <div className="segmented">
+                {Object.entries(STATUS_LABELS).map(([key, label]) => (
+                  <button type="button" key={key} className={r.status === key ? `on on-${key}` : ""} aria-pressed={r.status === key} onClick={() => mark(r.employee, key)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </Table>
+    </AdminPage>
   );
 };
 

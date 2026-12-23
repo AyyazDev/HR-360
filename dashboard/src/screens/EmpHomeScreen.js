@@ -1,18 +1,11 @@
 import React from "react";
-import EmpHeader from "../components/EmpHeader";
-import EmpMain from "../components/EmpHome/EmpMain";
-import EmpSidebar from "./../components/EmpSidebar";
+import Page from "../components/layout/Page";
+import RoleDashboard from "../components/layout/RoleDashboard";
 
-const EmpHomeScreen = () => {
-  return (
-    <>
-      <EmpSidebar />
-      <main className="main-wrap">
-        <EmpHeader />
-        <EmpMain />
-      </main>
-    </>
-  );
-};
+const EmpHomeScreen = () => (
+  <Page>
+    <RoleDashboard />
+  </Page>
+);
 
 export default EmpHomeScreen;

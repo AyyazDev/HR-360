@@ -1,4 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import Avatar from "./common/Avatar";
 import { Link } from "react-router-dom";
 import $ from "jquery";
 import { useDispatch,useSelector } from "react-redux";
@@ -8,6 +10,15 @@ const Header = () => {
   const dispatch = useDispatch();
   const userLogin = useSelector((state) => state.userLogin);
   const { userInfo } = userLogin;
+  // the saved sign-in only has an uploaded photo; the profile also knows the one in People
+  const [photo, setPhoto] = useState(userInfo.avatar);
+  useEffect(() => {
+    axios
+      .get("/api/users/profile")
+      .then(({ data }) => setPhoto(data.avatar))
+      .catch(() => {});
+  }, [userInfo.avatar]);
+
   useEffect(() => {
     $("[data-trigger]").on("click", function (e) {
       e.preventDefault();
@@ -46,14 +57,13 @@ const Header = () => {
         <ul className="nav">
           <li className="dropdown nav-item">
             <Link className="nav-link dropdown-toggle" data-bs-toggle="dropdown" to="#">
-              <img
-                className="img-xs rounded-circle"
-                src="/images/favicon.png"
-                alt="User"
-              />
+              <Avatar name={userInfo.name} src={photo} small />
               Hi, {userInfo.name}
             </Link>
             <div className="dropdown-menu dropdown-menu-end">
+              <Link className="dropdown-item" to="/profile">
+                <i className="fas fa-user-circle"></i> My profile
+              </Link>
               <Link
                 onClick={logoutHandler}
                 className="dropdown-item text-danger"

@@ -1,78 +1,81 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
+import { errorText } from "../api";
 import EmpSidebar from "../components/EmpSidebar";
 import EmpHeader from "../components/EmpHeader";
-import { useSelector } from "react-redux";
-import axios from "axios";
+import Payslip from "../components/hr/Payslip";
+import { Stats, Table, STATUS_LABELS, money, thisMonth } from "../components/hr/shared";
 
-const Attendance = () => {
-  const products = useSelector(({ productList }) => productList.products);
-  const [attendances, setAttendances] = useState([]);
+const EmpAttendance = () => {
+  const [month, setMonth] = useState(thisMonth());
+  const [data, setData] = useState(null);
+  const [slips, setSlips] = useState([]);
+  const [view, setView] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    axios
-      .get("/api/attendance")
-      .then((res) => {
-        setAttendances(res.data);
-      })
-      .catch((err) => {
-        console.log("error", err);
-      });
-  }, []);
-
-  // Calculate the sum of attendance for each unique email address
-  const calculateAttendanceSum = (email) => {
-    const attendanceList = attendances.filter(
-      (attendance) => attendance.employeeEmail === email
-    );
-    const attendanceSum = attendanceList.reduce(
-      (sum, attendance) => sum + attendance.attendance,
-      0
-    );
-    return attendanceSum;
-  };
+    if (!month) return;
+    let alive = true;
+    setData(null);
+    Promise.all([axios.get(`/api/attendance/me?month=${month}`), axios.get("/api/payroll/me")])
+      .then(([a, p]) => alive && (setData(a.data), setSlips(p.data), setError("")))
+      .catch((e) => alive && setError(errorText(e)));
+    return () => (alive = false);
+  }, [month]);
 
   return (
     <>
       <EmpSidebar />
       <main className="main-wrap">
         <EmpHeader />
-
         <section className="content-main">
           <div className="content-header">
-            <h2 className="content-title">Attendance</h2> 
+            <h2 className="content-title">My Attendance & Salary</h2>
+            <input type="month" className="form-control month-input" value={month} max={thisMonth()} onChange={(e) => setMonth(e.target.value)} />
           </div>
-        </section>
-        <div className="att-header">
-          <table className="table2">
-            <thead>
-              <tr>
-                <th>Employee Name</th>
-                <th>Employee Email</th>
-                <th>Absents</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Add table rows dynamically with employee data */}
-              {products.length ? (
-                products.map((product) => (
-                  <tr key={product._id}>
-                    <td>{product.name}</td>
-                    <td>{product.email}</td>
-                    <td>{calculateAttendanceSum(product.email)}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3">No data</td>
+          {error && <div className="alert alert-danger">{error}</div>}
+          {data && !data.linked && (
+            <div className="alert alert-warning">Your login email is not linked to an employee record. Please ask the admin.</div>
+          )}
+          {data && (
+            <Stats
+              items={[
+                ["Present", data.counts.present + data.counts.late, "fa-check"],
+                ["Absent", data.counts.absent, "fa-times"],
+                ["Leave", data.counts.leave, "fa-plane"],
+                ["Half days", data.counts.half, "fa-adjust"],
+              ]}
+            />
+          )}
+          <Table head={["Date", "Status"]} empty={!data ? !error && "Loading..." : !data.records.length && "Nothing marked for this month."}>
+            {data &&
+              data.records.map((r) => (
+                <tr key={r._id}>
+                  <td>{r.date}</td>
+                  <td>{STATUS_LABELS[r.status]}</td>
                 </tr>
-              )}
-              {/* Add more rows as needed */}
-            </tbody>
-          </table>
-        </div>
+              ))}
+          </Table>
+          <h4 className="section-title">My payslips</h4>
+          <Table head={["Month", "Net pay", "Status", ""]} empty={!slips.length && "No payslips yet."}>
+            {slips.map((s) => (
+              <tr key={s._id}>
+                <td>{s.month}</td>
+                <td>{money(s.net)}</td>
+                <td>{s.status}</td>
+                <td>
+                  <button type="button" className="icon-btn" title="Payslip" onClick={() => setView(s)}>
+                    <i className="fas fa-file-invoice"></i>
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </Table>
+          {view && <Payslip slip={view} onClose={() => setView(null)} />}
+        </section>
       </main>
     </>
   );
 };
 
-export default Attendance;
+export default EmpAttendance;

@@ -1,60 +1,37 @@
-import { createStore, combineReducers, applyMiddleware } from "redux";
-import thunk from "redux-thunk";
-import { composeWithDevTools } from "redux-devtools-extension";
+import { legacy_createStore as createStore, combineReducers, applyMiddleware } from "redux";
+import { thunk } from "redux-thunk";
+import { composeWithDevTools } from "@redux-devtools/extension";
 import { userListReducer, userLoginReducer } from "./Reducers/userReducers";
 import {
-  registerDetailsReducer,
-  registerLoginReducer,
-  registerRegisterReducer,
-  registerUpdateProfileReducer,
-} from "./Reducers/RegisterReducers";
+  employeeCreateReducer,
+  employeeDeleteReducer,
+  employeeEditReducer,
+  employeeListReducer,
+  employeeUpdateReducer,
+} from "./Reducers/EmployeeReducers";
 import {
-  productCreateReducer,
-  productDeleteReducer,
-  productEditReducer,
-  productListReducer,
-  productUpdateReducer,
-} from "./Reducers/ProductReducers";
-import {
-  orderCreateReducer,
-  orderDeleteReducer,
-  orderEditReducer,
-  orderListReducer,
-  orderUpdateReducer,
-} from "./Reducers/OrderReducers";
-import {
-  ticketCreateReducer,
-  ticketDeleteReducer,
-  ticketEditReducer,
-  ticketListReducer,
-  ticketUpdateReducer,
-} from "./Reducers/TicketReducers";
+  departmentCreateReducer,
+  departmentDeleteReducer,
+  departmentEditReducer,
+  departmentListReducer,
+  departmentUpdateReducer,
+} from "./Reducers/DepartmentReducers";
 
 const reducer = combineReducers({
-  registerLogin: registerLoginReducer,
-  registerRegister: registerRegisterReducer,
-  registerDetails: registerDetailsReducer,
-  registerUpdateProfile: registerUpdateProfileReducer,
 
   userLogin: userLoginReducer,
   userList: userListReducer,
-  productList: productListReducer,
-  productDelete: productDeleteReducer,
-  productCreate: productCreateReducer,
-  productEdit: productEditReducer,
-  productUpdate: productUpdateReducer,
+  employeeList: employeeListReducer,
+  employeeDelete: employeeDeleteReducer,
+  employeeCreate: employeeCreateReducer,
+  employeeEdit: employeeEditReducer,
+  employeeUpdate: employeeUpdateReducer,
   
-  orderList: orderListReducer,
-  orderDelete: orderDeleteReducer,
-  orderCreate: orderCreateReducer,
-  orderEdit: orderEditReducer,
-  orderUpdate: orderUpdateReducer,
-
-  ticketList: ticketListReducer,
-  ticketDelete: ticketDeleteReducer,
-  ticketCreate: ticketCreateReducer,
-  ticketEdit: ticketEditReducer,
-  ticketUpdate: ticketUpdateReducer,
+  departmentList: departmentListReducer,
+  departmentDelete: departmentDeleteReducer,
+  departmentCreate: departmentCreateReducer,
+  departmentEdit: departmentEditReducer,
+  departmentUpdate: departmentUpdateReducer,
 });
 
 

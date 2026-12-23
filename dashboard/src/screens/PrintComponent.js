@@ -1,6 +1,6 @@
 import React from "react";
 
-const PrintComponent = React.forwardRef(({ products }, ref) => {
+const PrintComponent = React.forwardRef(({ employees }, ref) => {
   return (
     <div ref={ref}>
       <h1>Print Component</h1>
@@ -15,13 +15,13 @@ const PrintComponent = React.forwardRef(({ products }, ref) => {
           </tr>
         </thead>
         <tbody>
-          {products.map((product) => (
-            <tr key={product.id}>
-              <td>{product.name}</td>
-              <td>{product.email}</td>
-              <td>{product.dept}</td>
-              <td>{product.designation}</td>
-              <td>{product.salary}</td>
+          {employees.map((employee) => (
+            <tr key={employee.id}>
+              <td>{employee.name}</td>
+              <td>{employee.email}</td>
+              <td>{employee.dept}</td>
+              <td>{employee.designation}</td>
+              <td>{employee.salary}</td>
             </tr>
           ))}
         </tbody>

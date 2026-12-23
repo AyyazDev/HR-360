@@ -1,18 +1,11 @@
 import React from "react";
-import ClientHeader from "../components/ClientHeader";
-import ClientMain from "../components/ClientHome/ClientMain";
-import ClientSidebar from "./../components/ClientSidebar";
+import Page from "../components/layout/Page";
+import RoleDashboard from "../components/layout/RoleDashboard";
 
-const ClientHomeScreen = () => {
-  return (
-    <>
-      <ClientSidebar />
-      <main className="main-wrap">
-        <ClientHeader />
-        <ClientMain />
-      </main>
-    </>
-  );
-};
+const ClientHomeScreen = () => (
+  <Page>
+    <RoleDashboard />
+  </Page>
+);
 
-export default ClientHomeScreen; 
+export default ClientHomeScreen;

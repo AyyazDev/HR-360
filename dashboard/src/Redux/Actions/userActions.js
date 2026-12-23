@@ -12,7 +12,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 
 // LOGIN
-export const login = (role, email, password) => async (dispatch) => {
+export const login = (role, email, password, captcha) => async (dispatch) => {
   const ToastObjects = {
     pauseOnFocusLoss: false,
     draggable: false,
@@ -30,7 +30,7 @@ export const login = (role, email, password) => async (dispatch) => {
 
     const { data } = await axios.post(
       `/api/users/login`,
-      { role, email, password },
+      { role, email, password, captcha },
       config
     );
 
@@ -50,6 +50,7 @@ export const login = (role, email, password) => async (dispatch) => {
     if (message === "Not authorized, token failed") {
       dispatch(logout());
     }
+    toast.error(message, ToastObjects);
     dispatch({
       type: USER_LOGIN_FAIL,
       payload: message,

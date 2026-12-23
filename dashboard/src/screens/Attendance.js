@@ -1,81 +1,67 @@
-import React, { useState, useEffect } from "react";
-import Sidebar from "../components/sidebar";
-import Header from "../components/Header";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useSelector } from "react-redux";
 import axios from "axios";
+import { errorText } from "../api";
+import { AdminPage, Table, thisMonth } from "../components/hr/shared";
+import Pagination, { usePaged } from "../components/common/Pagination";
 
 const Attendance = () => {
-  const products = useSelector(({ productList }) => productList.products);
-  const [attendances, setAttendances] = useState([]);
+  const [month, setMonth] = useState(thisMonth());
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState("");
+  const paged = usePaged(rows || [], 10, month);
 
   useEffect(() => {
+    if (!month) return;
+    let alive = true;
+    setRows(null);
     axios
-      .get("/api/attendance")
-      .then((res) => {
-        setAttendances(res.data);
-      })
-      .catch((err) => {
-        console.log("error", err);
-      });
-  }, []);
-
-  // Calculate the sum of attendance for each unique email address
-  const calculateAttendanceSum = (email) => {
-    const attendanceList = attendances.filter(
-      (attendance) => attendance.employeeEmail === email
-    );
-    const attendanceSum = attendanceList.reduce(
-      (sum, attendance) => sum + attendance.attendance,
-      0
-    );
-    return attendanceSum;
-  };
+      .get(`/api/attendance/summary?month=${month}`)
+      .then(({ data }) => alive && (setRows(data), setError("")))
+      .catch((e) => alive && (setRows([]), setError(errorText(e))));
+    return () => (alive = false);
+  }, [month]);
 
   return (
-    <>
-      <Sidebar />
-      <main className="main-wrap">
-        <Header />
-
-        <section className="content-main">
-          <div className="content-header">
-            <h2 className="content-title">Attendance</h2>
-            <Link to="/addattendance" className="btn btn-primary">
-              Create new
-            </Link>
-          </div>
-        </section>
-        <div className="att-header">
-          <table className="table2">
-            <thead>
-              <tr>
-                <th>Employee Name</th>
-                <th>Employee Email</th>
-                <th>Absents</th>
-              </tr>
-            </thead>
-            <tbody>
-              {/* Add table rows dynamically with employee data */}
-              {products.length ? (
-                products.map((product) => (
-                  <tr key={product._id}>
-                    <td>{product.name}</td>
-                    <td>{product.email}</td>
-                    <td>{calculateAttendanceSum(product.email)}</td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="3">No data</td>
-                </tr>
-              )}
-              {/* Add more rows as needed */}
-            </tbody>
-          </table>
-        </div>
-      </main>
-    </>
+    <AdminPage
+      title="Attendance"
+      actions={
+        <>
+          <input type="month" className="form-control" value={month} max={thisMonth()} onChange={(e) => setMonth(e.target.value)} />
+          <Link to="/addattendance" className="btn btn-primary">
+            <i className="fas fa-check"></i> Mark attendance
+          </Link>
+        </>
+      }
+    >
+      {error && <div className="alert alert-danger">{error}</div>}
+      <Table
+        head={["Employee", "Department", "Present", "Late", "Half day", "Leave", "Absent", "Not marked", "Attendance"]}
+        empty={!rows ? "Loading..." : !rows.length && "No active employees for this month."}
+      >
+        {paged.slice.map((r) => {
+          const marked = r.present + r.late + r.half + r.leave + r.absent;
+          const percent = marked ? Math.round(((r.present + r.late + r.leave + r.half / 2) / marked) * 100) : null;
+          return (
+            <tr key={r.employee}>
+              <td>
+                <b>{r.name}</b>
+                <small>{r.email}</small>
+              </td>
+              <td>{r.dept}</td>
+              <td>{r.present}</td>
+              <td>{r.late}</td>
+              <td>{r.half}</td>
+              <td>{r.leave}</td>
+              <td>{r.absent}</td>
+              <td>{r.unmarked}</td>
+              <td>{percent === null ? "—" : <span className={`pill pill-${percent >= 90 ? "success" : percent >= 75 ? "warning" : "danger"}`}>{percent}%</span>}</td>
+            </tr>
+          );
+        })}
+      </Table>
+      <Pagination {...paged} />
+    </AdminPage>
   );
 };
 
