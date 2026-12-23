@@ -3,7 +3,13 @@ import axios from "axios";
 import { Stats, money, todayText, thisMonth } from "../hr/shared";
 
 const HrSummary = () => {
-  const [items, setItems] = useState(null);
+  // the cards are drawn straight away; numbers appear when they arrive
+  const [items, setItems] = useState([
+    ["Active employees", "…", "fa-users"],
+    ["Present today", "…", "fa-user-check"],
+    ["Absent / leave today", "…", "fa-user-times"],
+    ["Salary pending this month", "…", "fa-money-bill"],
+  ]);
 
   useEffect(() => {
     Promise.all([axios.get(`/api/attendance/day?date=${todayText()}`), axios.get(`/api/payroll?month=${thisMonth()}`)])
@@ -19,7 +25,7 @@ const HrSummary = () => {
       .catch(() => {});
   }, []);
 
-  return items && <Stats items={items} />;
+  return <Stats items={items} />;
 };
 
 export default HrSummary;

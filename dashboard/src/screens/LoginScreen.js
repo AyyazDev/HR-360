@@ -44,6 +44,13 @@ const Login = ({ history }) => {
     axios.get("/api/health").catch(() => {});
   }, []);
 
+  // fetch the chosen dashboard in the background, so it opens at once after Login
+  useEffect(() => {
+    if (role === "Admin") import("./HomeScreen");
+    if (role === "Employee") import("./EmpHomeScreen");
+    if (role === "Client") import("./ClientHomeScreen");
+  }, [role]);
+
   const handleCaptchaChange = (response) => {
     setCaptcha(response || ""); // null when it expires
     if (response) setError("");

@@ -12,6 +12,7 @@ import { eventRoute } from "./Routes/EventRoutes.js";
 import attendanceRoute from "./Routes/AttendanceRoutes.js";
 import payrollRoute from "./Routes/PayrollRoutes.js";
 import chatRoute from "./Routes/ChatRoutes.js";
+import cronScrum from "./Routes/CronRoutes.js";
 import { errorHandler, notFound } from "./Middleware/Errors.js";
 
 connectDatabase().catch((error) => console.error("MongoDB connection error:", error.message));
@@ -21,6 +22,8 @@ app.use(cors());
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", (req, res) => res.json({ ok: true }));
+// run once a day by the cron job in vercel.json
+app.get("/api/cron/scrum", cronScrum);
 app.use("/api/employees", employeeRoute);
 app.use("/api/registers", userRouter);
 app.use("/api/users", userRouter);
